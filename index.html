@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Water · Light · Sound — Refraction Studio</title>
+<style>
+  :root{
+    --bg:#07080c; --panel:#0e1017; --panel2:#141824; --line:#232838;
+    --txt:#e8ecf5; --dim:#8b93a7; --accent:#5cc8ff; --accent2:#ff7ac6;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:var(--font);overflow:hidden;}
+  #app{display:flex;height:100vh;width:100vw;}
+  #stage{flex:1;position:relative;min-width:0;}
+  canvas{display:block;width:100%;height:100%;cursor:grab;}
+  canvas:active{cursor:grabbing;}
+  #hud{position:absolute;top:12px;left:14px;pointer-events:none;user-select:none;}
+  #hud h1{font-size:13px;font-weight:600;letter-spacing:.4px;margin:0;opacity:.9;}
+  #hud p{font-size:11px;color:var(--dim);margin:2px 0 0;max-width:340px;line-height:1.4;}
+  #panel{width:322px;flex:none;background:var(--panel);border-left:1px solid var(--line);
+    display:flex;flex-direction:column;height:100vh;}
+  #panelHead{padding:14px 16px 10px;border-bottom:1px solid var(--line);}
+  #panelHead .t{font-size:14px;font-weight:600;}
+  #panelHead .s{font-size:11px;color:var(--dim);margin-top:3px;line-height:1.4;}
+  #scroll{overflow-y:auto;flex:1;padding:6px 0 40px;}
+  #scroll::-webkit-scrollbar{width:9px;}
+  #scroll::-webkit-scrollbar-thumb{background:#2a3040;border-radius:5px;}
+  .sec{border-bottom:1px solid var(--line);}
+  .sec>.hd{display:flex;align-items:center;justify-content:space-between;cursor:pointer;
+    padding:11px 16px;font-size:12px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:#c4ccdd;}
+  .sec>.hd .chev{color:var(--dim);font-size:10px;transition:transform .15s;}
+  .sec.collapsed>.hd .chev{transform:rotate(-90deg);}
+  .sec>.bd{padding:2px 16px 14px;}
+  .sec.collapsed>.bd{display:none;}
+  .row{margin:11px 0;}
+  .row label{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-bottom:5px;}
+  .row label .v{color:var(--accent);font-variant-numeric:tabular-nums;}
+  input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:#2a3142;border-radius:3px;outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:var(--accent);cursor:pointer;border:2px solid #0b0d13;box-shadow:0 0 0 1px var(--accent);}
+  input[type=range]:disabled{opacity:.35;}
+  .toggles{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip{font-size:11px;padding:6px 10px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);
+    color:var(--dim);cursor:pointer;user-select:none;transition:.12s;}
+  .chip.on{color:#06121a;background:var(--accent);border-color:var(--accent);font-weight:600;}
+  .modebtns,.btnrow{display:flex;gap:8px;}
+  .modebtns .chip,.btnrow .chip{flex:1;text-align:center;}
+  .btnrow{margin:10px 16px 0;}
+  .btn{font-size:12px;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);
+    color:var(--txt);cursor:pointer;flex:1;text-align:center;transition:.12s;}
+  .btn:hover{border-color:var(--accent);}
+  .btn.primary{background:var(--accent);color:#06121a;border-color:var(--accent);font-weight:600;}
+  .btn.primary.paused{background:#ffb648;border-color:#ffb648;color:#241300;}
+  .light{border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin:9px 0;background:var(--panel2);}
+  .light .lh{display:flex;align-items:center;gap:9px;margin-bottom:2px;}
+  .light .lh .nm{font-size:11px;font-weight:600;flex:1;}
+  .light input[type=color]{width:26px;height:22px;border:none;border-radius:5px;background:none;cursor:pointer;padding:0;}
+  .light input[type=color]::-webkit-color-swatch-wrapper{padding:0;}
+  .light input[type=color]::-webkit-color-swatch{border:1px solid var(--line);border-radius:5px;}
+  .sw{position:relative;width:34px;height:19px;border-radius:19px;background:#2a3142;cursor:pointer;transition:.15s;flex:none;}
+  .sw.on{background:var(--accent);}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:.15s;}
+  .sw.on::after{transform:translateX(15px);}
+  .presets{display:flex;flex-wrap:wrap;gap:6px;}
+  .presets .chip{flex:1 1 44%;text-align:center;}
+  .hint{font-size:10.5px;color:#5f6678;line-height:1.5;padding:2px 2px 0;}
+  .phTop{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .helpBtn{font-size:11px;padding:5px 10px;border-radius:7px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--accent);cursor:pointer;white-space:nowrap;}
+  .helpBtn:hover{border-color:var(--accent);}
+  #help{position:fixed;inset:0;background:rgba(4,6,10,.74);backdrop-filter:blur(5px);
+    display:none;align-items:center;justify-content:center;z-index:50;padding:24px;}
+  #help.open{display:flex;}
+  #helpCard{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:640px;
+    width:100%;max-height:86vh;overflow-y:auto;box-shadow:0 24px 70px rgba(0,0,0,.55);}
+  .hc-head{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);
+    padding:18px 22px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;z-index:1;}
+  .hc-head h2{margin:0;font-size:16px;letter-spacing:.3px;}
+  .hc-head p{margin:4px 0 0;font-size:11.5px;color:var(--dim);line-height:1.5;}
+  #helpClose{border:1px solid var(--line);background:var(--panel2);color:var(--txt);width:30px;height:30px;
+    border-radius:8px;font-size:16px;line-height:1;cursor:pointer;flex:none;}
+  #helpClose:hover{border-color:var(--accent);}
+  .hc-body{padding:6px 22px 26px;}
+  .hc-body h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--accent);margin:20px 0 6px;}
+  .hc-body p{font-size:12.5px;line-height:1.65;color:#cbd3e2;margin:6px 0;}
+  .hc-body b{color:var(--txt);font-weight:600;}
+  .hc-body ul{margin:6px 0;padding-left:18px;}
+  .hc-body li{font-size:12.5px;line-height:1.6;color:#cbd3e2;margin:4px 0;}
+  .hc-body li b{color:var(--accent);font-weight:600;}
+  .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--txt);}
+  @media (max-width:760px){
+    #app{flex-direction:column;} #panel{width:100%;height:44vh;border-left:none;border-top:1px solid var(--line);}
+    #stage{height:56vh;} #hud p{display:none;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="gl"></canvas>
+    <div id="hud">
+      <h1>Water · Light · Sound</h1>
+      <p>A refraction studio after Sasha vom Dorp's <em>15.15&nbsp;Hz</em>. Vibrate the water, angle the colored light, move the camera, capture a still. Drag to orbit · scroll to zoom.</p>
+    </div>
+  </div>
+  <div id="panel">
+    <div id="panelHead">
+      <div class="phTop">
+        <div class="t">Controls</div>
+        <button id="helpBtn" class="helpBtn">? How it works</button>
+      </div>
+      <div class="s">Every parameter is live. Nothing to install.</div>
+    </div>
+    <div class="btnrow">
+      <div class="btn primary" id="playBtn">⏸ Pause</div>
+      <div class="btn" id="capBtn">◉ Capture still</div>
+    </div>
+    <div class="btnrow">
+      <div class="btn" id="randBtn">⤨ Randomize</div>
+      <div class="btn" id="resetBtn">↺ Reset</div>
+    </div>
+    <div class="btnrow">
+      <div class="btn" id="recBtn">⏺ Record video</div>
+      <div class="btn" id="shareBtn">🔗 Share link</div>
+    </div>
+    <div id="scroll"></div>
+  </div>
+
+  <div id="help">
+    <div id="helpCard">
+      <div class="hc-head">
+        <div>
+          <h2>How this works</h2>
+          <p>A studio for making sound visible through water and light — after artist Sasha vom Dorp's <em>15.15&nbsp;Hz</em>.</p>
+        </div>
+        <button id="helpClose" aria-label="Close">×</button>
+      </div>
+      <div class="hc-body">
+        <p>The real artist vibrates a shallow dish of water with a speaker, lets a thin shaft of sunlight fall across it through a diffraction grating, and photographs the light bouncing off the trembling surface. This app recreates that loop so you can play with every part of it live.</p>
+
+        <h3>1 · Pick a render mode</h3>
+        <ul>
+          <li><b>Reflective</b> — the water is a dark, mirror-like liquid. You see light <em>bouncing off</em> the surface as bright streaks along the ripples. This is closest to Sasha's photographs.</li>
+          <li><b>Transparent / caustics</b> — the water turns clear and sits above a pool floor. Light bends <em>through</em> it and focuses into the shifting bright web of <b>caustics</b> on the floor below.</li>
+        </ul>
+
+        <h3>2 · Shape the water</h3>
+        <p>Under <b>Water surface — waves</b>, switch on any mix of four vibration patterns. Each has its own amplitude, frequency and speed:</p>
+        <ul>
+          <li><b>Radial ripples</b> — concentric waves from the center, like a transducer under a plate.</li>
+          <li><b>Cymatics</b> — standing-wave (Chladni) figures; the <span class="kbd">m</span> and <span class="kbd">n</span> mode numbers change the geometry.</li>
+          <li><b>Interference</b> — several moving sources crossing into organic patterns.</li>
+          <li><b>Ambient chop</b> — loose, ocean-like surface texture.</li>
+        </ul>
+        <p><b>Overall amplitude</b> scales everything at once; <b>Vertical relief</b> exaggerates the height of the waves.</p>
+
+        <h3>3 · Light &amp; color</h3>
+        <ul>
+          <li><b>Lights</b> — up to three. Turn each on, pick its color, and aim it with <b>Azimuth</b> (compass direction) and <b>Elevation</b> (height above the surface). Low, grazing light gives the most dramatic streaks.</li>
+          <li><b>Spectral dispersion</b> — the signature effect: highlights split into a diffraction rainbow. <b>Dispersion strength</b> controls how far the colors spread.</li>
+          <li><b>Body fill light</b> (in Material) — a soft glow so the whole surface is visible. Drag it to <b>0</b> for true black, where only the pure light colors survive.</li>
+        </ul>
+
+        <h3>★ Recreating his photographs</h3>
+        <p>Three presets (▪ vom Dorp ·) reproduce his signatures: <b>Spectrum</b> (rainbow diffraction banded across ripples), <b>Bokeh</b> (saturated color fields, dreamy blur), and <b>Crystalline</b> (dense refractive lattice). The controls behind them: <b>Diffraction spectrum</b> + <b>Diffraction bands</b> (Render mode) spread a full rainbow across the surface by angle; <b>Soft focus</b> + <b>Glow</b> (Focus &amp; glow) give the out-of-focus, blooming look; and three contrasting colored <b>lights</b> from different angles create his color zones.</p>
+
+        <h3>4 · Hear it</h3>
+        <p>Under <b>Sound</b>, press <b>Play tone</b> to generate the frequency through your speakers, and set the pitch, <b>waveform</b> and <b>volume</b>. Turn on <b>Link pattern to pitch</b> and the water tightens as the pitch rises — the real cymatics relationship. (Sasha's 15.15&nbsp;Hz is below hearing; audible tones start around 20–30&nbsp;Hz.)</p>
+        <p><b>🎤 Use microphone</b> or <b>🎵 Load audio file</b> (or just drag an MP3 onto the page) makes the water react to sound. With <b>Frequency-band reactivity</b> on, bass drives the ripples, mids the interference, and treble the cymatics detail — so music sculpts the pattern, not just its loudness. <b>Mic/Band</b> sliders set the strength.</p>
+
+        <h3>5 · Move the camera</h3>
+        <p><b>Drag</b> the image to orbit, <b>scroll</b> to zoom — or use the Camera sliders for exact <b>Azimuth</b>, <b>Elevation</b> (how far above the surface you look from), <b>Distance</b> and <b>Field of view</b>.</p>
+
+        <h3>6 · Record &amp; share</h3>
+        <p><b>Capture still</b> saves a PNG; <b>Record video</b> captures the animation (with sound) to a video file you can download; <b>Share link</b> copies a URL that reopens your exact scene. <b>Trails</b> (Focus &amp; glow) leave light streaks like a long exposure, and <b>Auto-rotate</b> (Camera) slowly orbits for hands-free recording.</p>
+
+        <h3>7 · Capture &amp; explore</h3>
+        <ul>
+          <li><b>Capture still</b> — saves the current frame as a PNG, just like taking the photograph.</li>
+          <li><b>Presets</b> — one-click starting points (15.15 Hz, Cymatic figure, Caustic pool, Chaos).</li>
+          <li><b>Randomize</b> throws new settings; <b>Reset</b> returns to the default; <b>Pause</b> freezes the motion so you can compose a shot.</li>
+        </ul>
+
+        <p style="margin-top:18px;color:var(--dim);font-size:11.5px;">Tip: press <span class="kbd">Esc</span> to close this panel. Everything updates instantly — there's nothing you can break, so experiment freely.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+/* ============================== GLSL ============================== */
+const WAVE_GLSL = `
+#define PI 3.14159265
+uniform float u_time, u_gscale;
+uniform float u_radialOn,u_radialAmp,u_radialFreq,u_radialSpeed;
+uniform float u_cymOn,u_cymAmp,u_cymM,u_cymN,u_cymSpeed;
+uniform float u_interOn,u_interAmp,u_interFreq,u_interSpeed;
+uniform float u_chopOn,u_chopAmp,u_chopScale,u_chopSpeed;
+float waveHeight(vec2 p, float t){
+  float h=0.0;
+  if(u_radialOn>0.5){
+    float r=length(p);
+    h += u_radialAmp*sin(u_radialFreq*r - u_radialSpeed*t)*exp(-1.2*r);
+  }
+  if(u_cymOn>0.5){
+    vec2 q=p*0.5+0.5;
+    float a=sin(u_cymM*PI*q.x)*sin(u_cymN*PI*q.y);
+    float b=sin(u_cymN*PI*q.x)*sin(u_cymM*PI*q.y);
+    h += u_cymAmp*(a+b)*cos(u_cymSpeed*t);
+  }
+  if(u_interOn>0.5){
+    vec2 s1=vec2(cos(t*0.30)*0.5, sin(t*0.30)*0.5);
+    vec2 s2=vec2(-0.5, cos(t*0.25)*0.4);
+    vec2 s3=vec2(sin(t*0.20)*0.4, 0.5);
+    float s=0.0;
+    s+=sin(u_interFreq*length(p-s1)-u_interSpeed*t);
+    s+=sin(u_interFreq*length(p-s2)-u_interSpeed*t);
+    s+=sin(u_interFreq*length(p-s3)-u_interSpeed*t);
+    h += u_interAmp*s*0.5;
+  }
+  if(u_chopOn>0.5){
+    float c=0.0;
+    c+=sin(dot(p,vec2(1.0,0.3))*u_chopScale + u_chopSpeed*t);
+    c+=sin(dot(p,vec2(-0.4,1.0))*u_chopScale*1.3 + u_chopSpeed*t*1.2)*0.8;
+    c+=sin(dot(p,vec2(0.7,-0.8))*u_chopScale*1.7 + u_chopSpeed*t*0.7)*0.6;
+    c+=sin(dot(p,vec2(-1.0,-0.5))*u_chopScale*2.3 + u_chopSpeed*t*1.5)*0.4;
+    h += u_chopAmp*c*0.3;
+  }
+  return h*u_gscale;
+}`;
+
+const LIGHT_GLSL = `
+const int MAXL=3;
+uniform int u_numLights;
+uniform vec3 u_lightDir[3];
+uniform vec3 u_lightColor[3];
+uniform float u_lightInt[3];
+vec3 spectrum(float x){
+  x=fract(x);
+  return clamp(vec3(abs(x*6.0-3.0)-1.0, 2.0-abs(x*6.0-2.0), 2.0-abs(x*6.0-4.0)),0.0,1.0);
+}
+vec3 skyColor(vec3 d){
+  d=normalize(d);
+  float t=clamp(d.y*0.5+0.5,0.0,1.0);
+  // studio gradient: brighter near horizon so the wave structure reads in reflections
+  vec3 col=mix(vec3(0.16,0.19,0.26), vec3(0.03,0.045,0.08), pow(t,0.8));
+  col += vec3(0.10,0.12,0.16)*exp(-abs(d.y)*6.0)*0.8; // horizon band
+  for(int i=0;i<MAXL;i++){
+    if(i>=u_numLights) break;
+    float g=max(dot(d, normalize(u_lightDir[i])),0.0);
+    col += u_lightColor[i]*u_lightInt[i]*pow(g,400.0)*6.0; // sharp sun disk
+    col += u_lightColor[i]*u_lightInt[i]*pow(g,10.0)*0.30; // soft halo
+    col += u_lightColor[i]*u_lightInt[i]*pow(g,2.0)*0.05;  // wide wash
+  }
+  return col;
+}`;
+
+const waterVS = `#version 300 es
+precision highp float;
+in vec2 a_grid;
+uniform mat4 u_viewProj;
+uniform float u_relief, u_size;
+${WAVE_GLSL}
+out vec3 v_worldPos;
+out vec3 v_normal;
+void main(){
+  vec2 p=a_grid;
+  float h=waveHeight(p,u_time);
+  vec3 world=vec3(p.x*u_size, h*u_relief, p.y*u_size);
+  float e=0.008;
+  float hR=waveHeight(p+vec2(e,0.0),u_time);
+  float hL=waveHeight(p-vec2(e,0.0),u_time);
+  float hU=waveHeight(p+vec2(0.0,e),u_time);
+  float hD=waveHeight(p-vec2(0.0,e),u_time);
+  float dx=(hR-hL)/(2.0*e)*u_relief/u_size;
+  float dz=(hU-hD)/(2.0*e)*u_relief/u_size;
+  v_normal=normalize(vec3(-dx,1.0,-dz));
+  v_worldPos=world;
+  gl_Position=u_viewProj*vec4(world,1.0);
+}`;
+
+const waterFS = `#version 300 es
+precision highp float;
+in vec3 v_worldPos;
+in vec3 v_normal;
+out vec4 fragColor;
+uniform vec3 u_camPos;
+uniform int u_mode;
+uniform float u_spectral, u_dispersion, u_shininess, u_time, u_reflectivity, u_bodyLight, u_matLevel;
+uniform float u_gratingLines, u_specIntensity;
+uniform vec3 u_matColor;
+${LIGHT_GLSL}
+float fres(vec3 V,vec3 N){ return 0.02+0.98*pow(1.0-max(dot(V,N),0.0),5.0); }
+void main(){
+  vec3 N=normalize(v_normal);
+  vec3 V=normalize(u_camPos-v_worldPos);
+  vec3 R=reflect(-V,N);
+  vec3 env;
+  if(u_spectral>0.5){
+    vec3 o=N*u_dispersion*0.03;
+    env=vec3(
+      skyColor(reflect(-V,normalize(N+o))).r,
+      skyColor(reflect(-V,N)).g,
+      skyColor(reflect(-V,normalize(N-o))).b);
+  } else { env=skyColor(R); }
+  float F=fres(V,N);
+  vec3 spec=vec3(0.0);
+  for(int i=0;i<MAXL;i++){
+    if(i>=u_numLights) break;
+    vec3 L=normalize(u_lightDir[i]);
+    vec3 H=normalize(L+V);
+    float s=pow(max(dot(N,H),0.0),u_shininess);
+    if(u_spectral>0.5){
+      float hue=fract(dot(R,vec3(0.6,0.25,0.75))*u_dispersion*0.5+float(i)*0.17+u_time*0.02);
+      spec += spectrum(hue)*s*u_lightInt[i]*(0.55+0.45*u_lightColor[i]);
+    } else {
+      spec += u_lightColor[i]*s*u_lightInt[i];
+    }
+  }
+  // soft "body" light: half-lambert wrap so the whole surface always picks up
+  // the light colour and the ripples read as shading even with no direct glint
+  vec3 body=vec3(0.0); float litSum=0.0;
+  for(int i=0;i<MAXL;i++){
+    if(i>=u_numLights) break;
+    vec3 L=normalize(u_lightDir[i]);
+    float w=max(dot(N,L),0.0)*0.5+0.5;
+    body += u_lightColor[i]*u_lightInt[i]*w*w;
+    litSum += u_lightInt[i]*w*w;
+  }
+  vec3 color; float alpha;
+  if(u_mode==0){
+    vec3 selfCol = u_matColor*u_matLevel;   // the liquid's own colour
+    vec3 diffuse = body*u_matColor;          // that colour lit by the fill lights
+    color = (selfCol + diffuse*0.18)*u_bodyLight + env*mix(0.18,1.0,F)*u_reflectivity + spec;
+    // diffraction grating: the whole surface splits into a spectrum by reflection
+    // angle, so every ripple band glows a different colour (vom Dorp's signature)
+    if(u_spectral>0.5 && u_specIntensity>0.001){
+      float ph = dot(R, normalize(vec3(0.5,0.85,0.3)))*u_gratingLines + u_time*0.03;
+      vec3 diff = spectrum(fract(ph));
+      color += diff * u_specIntensity * (0.30 + 0.9*litSum) * (0.45+0.55*F);
+    }
+    alpha = 1.0;
+  } else {
+    vec3 tint=mix(vec3(0.0,0.11,0.15), vec3(0.0,0.03,0.06), clamp(R.y*0.5+0.5,0.0,1.0));
+    color = mix(tint, env, F) + spec;
+    alpha = clamp(mix(0.08,0.85,F)+dot(spec,vec3(0.4)),0.0,1.0);
+  }
+  fragColor=vec4(color,alpha);
+}`;
+
+const groundVS = `#version 300 es
+precision highp float;
+in vec2 a_pos;
+uniform mat4 u_viewProj;
+uniform float u_size, u_groundY;
+out vec3 v_worldPos;
+void main(){
+  vec3 w=vec3(a_pos.x*u_size, u_groundY, a_pos.y*u_size);
+  v_worldPos=w;
+  gl_Position=u_viewProj*vec4(w,1.0);
+}`;
+
+const groundFS = `#version 300 es
+precision highp float;
+in vec3 v_worldPos;
+out vec4 fragColor;
+uniform float u_size, u_relief, u_causticGain, u_spectral, u_dispersion, u_causticBright;
+${WAVE_GLSL}
+${LIGHT_GLSL}
+float causticAt(vec2 p,float t){
+  float e=0.02;
+  float h0=waveHeight(p,t);
+  float hL=waveHeight(p-vec2(e,0.0),t);
+  float hR=waveHeight(p+vec2(e,0.0),t);
+  float hU=waveHeight(p+vec2(0.0,e),t);
+  float hD=waveHeight(p-vec2(0.0,e),t);
+  float lap=(hL+hR+hU+hD-4.0*h0)/(e*e);
+  float ci=1.0 - u_causticGain*lap*u_relief;
+  return pow(clamp(ci,0.0,4.0),1.5);
+}
+void main(){
+  vec2 p=v_worldPos.xz/u_size;
+  float chk=0.028+0.016*step(0.0,sin(p.x*9.0)*sin(p.y*9.0));
+  vec3 col=vec3(chk)*vec3(0.55,0.75,1.0);
+  vec3 lc=vec3(0.0);
+  for(int i=0;i<MAXL;i++){ if(i>=u_numLights) break; lc+=u_lightColor[i]*u_lightInt[i]; }
+  lc=max(lc,vec3(0.002));
+  vec3 caustic;
+  if(u_spectral>0.5){
+    vec2 o=vec2(u_dispersion*0.006,0.0);
+    caustic=vec3(causticAt(p+o,u_time),causticAt(p,u_time),causticAt(p-o,u_time));
+  } else {
+    caustic=vec3(causticAt(p,u_time));
+  }
+  col += caustic*lc*u_causticBright;
+  float r=length(p);
+  col *= smoothstep(1.6,0.2,r)*0.7+0.3;
+  fragColor=vec4(col,1.0);
+}`;
+
+const bgVS = `#version 300 es
+precision highp float;
+in vec2 a_pos;
+out vec2 v_ndc;
+void main(){ v_ndc=a_pos; gl_Position=vec4(a_pos,0.0,1.0); }`;
+
+const bgFS = `#version 300 es
+precision highp float;
+in vec2 v_ndc;
+out vec4 fragColor;
+uniform vec3 u_camPos;
+uniform mat4 u_invViewProj;
+${LIGHT_GLSL}
+void main(){
+  vec4 nr=u_invViewProj*vec4(v_ndc,-1.0,1.0);
+  vec4 fr=u_invViewProj*vec4(v_ndc, 1.0,1.0);
+  vec3 near=nr.xyz/nr.w, far=fr.xyz/fr.w;
+  vec3 dir=normalize(far-near);
+  fragColor=vec4(skyColor(dir),1.0);
+}`;
+
+/* ============================== GL setup ============================== */
+const canvas=document.getElementById("gl");
+const gl=canvas.getContext("webgl2",{antialias:true,preserveDrawingBuffer:true,alpha:false});
+if(!gl){ document.body.innerHTML='<p style="padding:40px;font-family:sans-serif;color:#fff">WebGL2 is not available in this browser.</p>'; }
+
+function compile(type,src){
+  const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)+"\n"+src);
+  return s;
+}
+function program(vs,fs){
+  const p=gl.createProgram();
+  gl.attachShader(p,compile(gl.VERTEX_SHADER,vs));
+  gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+const blurFS = `#version 300 es
+precision highp float;
+in vec2 v_ndc; out vec4 fragColor;
+uniform sampler2D u_tex; uniform vec2 u_dir;
+void main(){
+  vec2 uv=v_ndc*0.5+0.5;
+  float w0=0.227,w1=0.194,w2=0.121,w3=0.054,w4=0.016;
+  vec3 c=texture(u_tex,uv).rgb*w0;
+  c+=(texture(u_tex,uv+u_dir).rgb+texture(u_tex,uv-u_dir).rgb)*w1;
+  c+=(texture(u_tex,uv+u_dir*2.0).rgb+texture(u_tex,uv-u_dir*2.0).rgb)*w2;
+  c+=(texture(u_tex,uv+u_dir*3.0).rgb+texture(u_tex,uv-u_dir*3.0).rgb)*w3;
+  c+=(texture(u_tex,uv+u_dir*4.0).rgb+texture(u_tex,uv-u_dir*4.0).rgb)*w4;
+  fragColor=vec4(c,1.0);
+}`;
+const compFS = `#version 300 es
+precision highp float;
+in vec2 v_ndc; out vec4 fragColor;
+uniform sampler2D u_scene, u_blur;
+uniform float u_softFocus, u_glow;
+void main(){
+  vec2 uv=v_ndc*0.5+0.5;
+  vec3 s=texture(u_scene,uv).rgb;
+  vec3 b=texture(u_blur,uv).rgb;
+  vec3 base=mix(s,b,clamp(u_softFocus,0.0,1.0));
+  fragColor=vec4(base + b*u_glow, 1.0);
+}`;
+
+const trailFS = `#version 300 es
+precision highp float;
+in vec2 v_ndc; out vec4 fragColor;
+uniform sampler2D u_scene, u_prev; uniform float u_fade;
+void main(){
+  vec2 uv=v_ndc*0.5+0.5;
+  vec3 s=texture(u_scene,uv).rgb, p=texture(u_prev,uv).rgb;
+  fragColor=vec4(max(s, p*u_fade), 1.0);
+}`;
+
+const progWater=program(waterVS,waterFS);
+const progGround=program(groundVS,groundFS);
+const progBg=program(bgVS,bgFS);
+const progBlur=program(bgVS,blurFS);
+const progComp=program(bgVS,compFS);
+const progTrail=program(bgVS,trailFS);
+
+const ulocCache=new Map();
+function uloc(p,name){
+  let m=ulocCache.get(p); if(!m){ m=new Map(); ulocCache.set(p,m); }
+  if(m.has(name)) return m.get(name);
+  const l=gl.getUniformLocation(p,name); m.set(name,l); return l;
+}
+const setF=(p,n,v)=>{const l=uloc(p,n); if(l)gl.uniform1f(l,v);};
+const setI=(p,n,v)=>{const l=uloc(p,n); if(l)gl.uniform1i(l,v);};
+const set3=(p,n,x,y,z)=>{const l=uloc(p,n); if(l)gl.uniform3f(l,x,y,z);};
+const set2=(p,n,x,y)=>{const l=uloc(p,n); if(l)gl.uniform2f(l,x,y);};
+const set3v=(p,n,a)=>{const l=uloc(p,n); if(l)gl.uniform3fv(l,a);};
+const set1v=(p,n,a)=>{const l=uloc(p,n); if(l)gl.uniform1fv(l,a);};
+const setM=(p,n,m)=>{const l=uloc(p,n); if(l)gl.uniformMatrix4fv(l,false,m);};
+
+/* geometry */
+let gridN=200, waterVAO, waterIndexCount;
+function buildGrid(n){
+  const verts=new Float32Array((n+1)*(n+1)*2);
+  let k=0;
+  for(let j=0;j<=n;j++) for(let i=0;i<=n;i++){
+    verts[k++]=(i/n)*2-1; verts[k++]=(j/n)*2-1;
+  }
+  const idx=new Uint32Array(n*n*6); let m=0;
+  for(let j=0;j<n;j++) for(let i=0;i<n;i++){
+    const a=j*(n+1)+i, b=a+1, c=a+(n+1), d=c+1;
+    idx[m++]=a; idx[m++]=c; idx[m++]=b; idx[m++]=b; idx[m++]=c; idx[m++]=d;
+  }
+  if(waterVAO) gl.deleteVertexArray(waterVAO);
+  waterVAO=gl.createVertexArray(); gl.bindVertexArray(waterVAO);
+  const vb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,vb); gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(progWater,"a_grid"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
+  waterIndexCount=idx.length; gl.bindVertexArray(null);
+}
+buildGrid(gridN);
+
+const quad=new Float32Array([-1,-1, 1,-1, 1,1, -1,1]);
+const quadIdx=new Uint16Array([0,1,2, 0,2,3]);
+const groundVAO=gl.createVertexArray(); gl.bindVertexArray(groundVAO);
+let b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,quad,gl.STATIC_DRAW);
+let gloc=gl.getAttribLocation(progGround,"a_pos"); gl.enableVertexAttribArray(gloc); gl.vertexAttribPointer(gloc,2,gl.FLOAT,false,0,0);
+let gib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,quadIdx,gl.STATIC_DRAW);
+gl.bindVertexArray(null);
+
+const bgTri=new Float32Array([-1,-1, 3,-1, -1,3]);
+let bb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,bb); gl.bufferData(gl.ARRAY_BUFFER,bgTri,gl.STATIC_DRAW);
+function fsVAO(prog){
+  const v=gl.createVertexArray(); gl.bindVertexArray(v);
+  gl.bindBuffer(gl.ARRAY_BUFFER,bb);
+  const l=gl.getAttribLocation(prog,"a_pos"); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+  gl.bindVertexArray(null); return v;
+}
+const bgVAO=fsVAO(progBg), blurVAO=fsVAO(progBlur), compVAO=fsVAO(progComp), trailVAO=fsVAO(progTrail);
+
+/* offscreen framebuffers for soft-focus / glow post-process */
+let fboW=0, fboH=0, bw=0, bh=0;
+let sceneTex,sceneFBO,depthRB, texA,fboA, texB,fboB;
+let accTexA,accFboA,accTexB,accFboB, accCur=0;
+function makeTex(w,h){
+  const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  return t;
+}
+function fbTex(w,h){ const t=makeTex(w,h); const f=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0); return {t,f}; }
+function ensureFBOs(w,h){
+  if(w===fboW && h===fboH) return;
+  fboW=w; fboH=h; bw=Math.max(1,w>>1); bh=Math.max(1,h>>1);
+  if(sceneFBO){ gl.deleteFramebuffer(sceneFBO); gl.deleteTexture(sceneTex); gl.deleteRenderbuffer(depthRB);
+    gl.deleteFramebuffer(fboA); gl.deleteTexture(texA); gl.deleteFramebuffer(fboB); gl.deleteTexture(texB);
+    gl.deleteFramebuffer(accFboA); gl.deleteTexture(accTexA); gl.deleteFramebuffer(accFboB); gl.deleteTexture(accTexB); }
+  sceneTex=makeTex(w,h);
+  depthRB=gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER,depthRB);
+  gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);
+  sceneFBO=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFBO);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sceneTex,0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depthRB);
+  const A=fbTex(bw,bh); texA=A.t; fboA=A.f;
+  const B=fbTex(bw,bh); texB=B.t; fboB=B.f;
+  // full-res accumulation targets for trails
+  const C=fbTex(w,h); accTexA=C.t; accFboA=C.f; gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT);
+  const D=fbTex(w,h); accTexB=D.t; accFboB=D.f; gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+}
+
+/* ============================== math ============================== */
+function perspective(fovy,asp,n,f){
+  const t=1/Math.tan(fovy/2);
+  return [t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,(2*f*n)/(n-f),0];
+}
+function lookAt(e,c,up){
+  const z=norm(sub(e,c)), x=norm(cross(up,z)), y=cross(z,x);
+  return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+    -dot(x,e),-dot(y,e),-dot(z,e),1];
+}
+function mul(a,b){
+  const o=new Array(16);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+    let s=0; for(let k=0;k<4;k++) s+=a[k*4+j]*b[i*4+k]; o[i*4+j]=s;
+  }
+  return o;
+}
+function invert(m){
+  const inv=new Array(16), M=m;
+  inv[0]=M[5]*M[10]*M[15]-M[5]*M[11]*M[14]-M[9]*M[6]*M[15]+M[9]*M[7]*M[14]+M[13]*M[6]*M[11]-M[13]*M[7]*M[10];
+  inv[4]=-M[4]*M[10]*M[15]+M[4]*M[11]*M[14]+M[8]*M[6]*M[15]-M[8]*M[7]*M[14]-M[12]*M[6]*M[11]+M[12]*M[7]*M[10];
+  inv[8]=M[4]*M[9]*M[15]-M[4]*M[11]*M[13]-M[8]*M[5]*M[15]+M[8]*M[7]*M[13]+M[12]*M[5]*M[11]-M[12]*M[7]*M[9];
+  inv[12]=-M[4]*M[9]*M[14]+M[4]*M[10]*M[13]+M[8]*M[5]*M[14]-M[8]*M[6]*M[13]-M[12]*M[5]*M[10]+M[12]*M[6]*M[9];
+  inv[1]=-M[1]*M[10]*M[15]+M[1]*M[11]*M[14]+M[9]*M[2]*M[15]-M[9]*M[3]*M[14]-M[13]*M[2]*M[11]+M[13]*M[3]*M[10];
+  inv[5]=M[0]*M[10]*M[15]-M[0]*M[11]*M[14]-M[8]*M[2]*M[15]+M[8]*M[3]*M[14]+M[12]*M[2]*M[11]-M[12]*M[3]*M[10];
+  inv[9]=-M[0]*M[9]*M[15]+M[0]*M[11]*M[13]+M[8]*M[1]*M[15]-M[8]*M[3]*M[13]-M[12]*M[1]*M[11]+M[12]*M[3]*M[9];
+  inv[13]=M[0]*M[9]*M[14]-M[0]*M[10]*M[13]-M[8]*M[1]*M[14]+M[8]*M[2]*M[13]+M[12]*M[1]*M[10]-M[12]*M[2]*M[9];
+  inv[2]=M[1]*M[6]*M[15]-M[1]*M[7]*M[14]-M[5]*M[2]*M[15]+M[5]*M[3]*M[14]+M[13]*M[2]*M[7]-M[13]*M[3]*M[6];
+  inv[6]=-M[0]*M[6]*M[15]+M[0]*M[7]*M[14]+M[4]*M[2]*M[15]-M[4]*M[3]*M[14]-M[12]*M[2]*M[7]+M[12]*M[3]*M[6];
+  inv[10]=M[0]*M[5]*M[15]-M[0]*M[7]*M[13]-M[4]*M[1]*M[15]+M[4]*M[3]*M[13]+M[12]*M[1]*M[7]-M[12]*M[3]*M[5];
+  inv[14]=-M[0]*M[5]*M[14]+M[0]*M[6]*M[13]+M[4]*M[1]*M[14]-M[4]*M[2]*M[13]-M[12]*M[1]*M[6]+M[12]*M[2]*M[5];
+  inv[3]=-M[1]*M[6]*M[11]+M[1]*M[7]*M[10]+M[5]*M[2]*M[11]-M[5]*M[3]*M[10]-M[9]*M[2]*M[7]+M[9]*M[3]*M[6];
+  inv[7]=M[0]*M[6]*M[11]-M[0]*M[7]*M[10]-M[4]*M[2]*M[11]+M[4]*M[3]*M[10]+M[8]*M[2]*M[7]-M[8]*M[3]*M[6];
+  inv[11]=-M[0]*M[5]*M[11]+M[0]*M[7]*M[9]+M[4]*M[1]*M[11]-M[4]*M[3]*M[9]-M[8]*M[1]*M[7]+M[8]*M[3]*M[5];
+  inv[15]=M[0]*M[5]*M[10]-M[0]*M[6]*M[9]-M[4]*M[1]*M[10]+M[4]*M[2]*M[9]+M[8]*M[1]*M[6]-M[8]*M[2]*M[5];
+  let det=M[0]*inv[0]+M[1]*inv[4]+M[2]*inv[8]+M[3]*inv[12];
+  if(det===0) return M; det=1/det;
+  for(let i=0;i<16;i++) inv[i]*=det;
+  return inv;
+}
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const norm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];};
+
+/* ============================== state ============================== */
+const DEF={
+  mode:0, spectral:1, gscale:1.0, relief:1.0, size:4.0,
+  radialOn:1, radialAmp:0.15, radialFreq:18, radialSpeed:3.0,
+  cymOn:0, cymAmp:0.12, cymM:4, cymN:3, cymSpeed:2.0,
+  interOn:0, interAmp:0.10, interFreq:14, interSpeed:3.0,
+  chopOn:0, chopAmp:0.09, chopScale:6.0, chopSpeed:1.5,
+  shininess:150, dispersion:1.3, reflectivity:1.0, bodyLight:1.0,
+  matColor:"#dbe4f2", matLevel:0.42,
+  gratingLines:8, specIntensity:0, softFocus:0, glow:0,
+  causticGain:0.03, causticBright:0.7, groundY:-1.2,
+  camAz:48, camEl:24, camDist:8.6, camTargetY:0.0, fov:42, autoRotate:0,
+  speed:1.0, res:200,
+  toneFreq:174, volume:0.22, waveform:"sine", linkPitch:0, micSens:1.4,
+  bandReact:1, bandAmt:1.0, trails:0,
+  lights:[
+    {on:1, color:"#fff2e0", az:40, el:28, int:1.3},
+    {on:1, color:"#4aa0ff", az:215, el:20, int:0.75},
+    {on:0, color:"#ff5ab0", az:305, el:52, int:0.9},
+  ]
+};
+let S=structuredClone(DEF);
+
+/* ---- audio (Web Audio tone generator) ---- */
+let audioCtx=null, osc=null, gainNode=null, toneOn=false;
+const clampv=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mapv=(v,a,b,c,d)=>c+(d-c)*((v-a)/(b-a));
+function ensureAudio(){
+  if(!audioCtx){
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    gainNode=audioCtx.createGain(); gainNode.gain.value=0.0001; gainNode.connect(audioCtx.destination);
+  }
+}
+function startTone(){
+  ensureAudio();
+  if(audioCtx.state==="suspended") audioCtx.resume();
+  osc=audioCtx.createOscillator();
+  osc.type=S.waveform; osc.frequency.value=S.toneFreq; osc.connect(gainNode);
+  const t=audioCtx.currentTime;
+  gainNode.gain.cancelScheduledValues(t);
+  gainNode.gain.setValueAtTime(Math.max(0.0001,gainNode.gain.value), t);
+  gainNode.gain.exponentialRampToValueAtTime(Math.max(0.0002,S.volume), t+0.03);
+  osc.start(); toneOn=true;
+}
+function stopTone(){
+  if(osc&&audioCtx){
+    const t=audioCtx.currentTime, o=osc;
+    gainNode.gain.cancelScheduledValues(t);
+    gainNode.gain.setTargetAtTime(0.0001, t, 0.02);
+    setTimeout(()=>{ try{o.stop();o.disconnect();}catch(e){} }, 140);
+    osc=null;
+  }
+  toneOn=false;
+}
+function applyPitchLink(){
+  if(!S.linkPitch) return;
+  const f=S.toneFreq;                         // real tone frequency in Hz
+  // higher pitch -> finer pattern (the real cymatics relationship)
+  S.radialFreq=clampv(mapv(f,20,1000,6,60),2,60);
+  const m=Math.round(clampv(mapv(f,20,1000,2,16),1,16));
+  S.cymM=m; S.cymN=clampv(m-1,1,16);
+  S.interFreq=clampv(mapv(f,20,1000,5,40),2,40);
+  // higher pitch -> faster wobble too (bounded to what 60fps can show cleanly)
+  const sp=clampv(mapv(f,20,1000,2,22),1,60);
+  S.radialSpeed=sp; S.cymSpeed=sp*0.7; S.interSpeed=sp;
+  syncUI();
+}
+// effective temporal frequency (Hz) of the sim, from the dominant active wave
+function currentHz(){
+  const sp = S.radialOn? S.radialSpeed : S.cymOn? S.cymSpeed : S.interOn? S.interSpeed : S.chopOn? S.chopSpeed : 0;
+  return sp * S.speed / (2*Math.PI);
+}
+// drive the water to oscillate at a real target frequency (Hz)
+function setDriveHz(f){
+  f=Math.max(0,f||0);
+  S.radialSpeed=1; S.cymSpeed=1; S.interSpeed=1; S.chopSpeed=1;
+  S.speed=clampv(2*Math.PI*f, 0, 200);
+  syncUI();
+}
+function onSliderChange(key){
+  if(key==="toneFreq"){ if(osc) osc.frequency.setTargetAtTime(S.toneFreq, audioCtx.currentTime, 0.02); applyPitchLink(); }
+  if(key==="volume"){ if(gainNode&&audioCtx) gainNode.gain.setTargetAtTime(Math.max(0.0001,S.volume), audioCtx.currentTime, 0.02); }
+}
+
+/* ---- audio analysis: shared for mic + file; the water reacts to sound ---- */
+let analyser=null, freqData=null, recDest=null;
+let audioLevel=0, bandLow=0, bandMid=0, bandHigh=0, micFreq=0, audioReactive=false;
+let micStream=null, micSource=null, micOn=false;
+let fileEl=null, fileSource=null, fileName="";
+function ensureGraph(){
+  ensureAudio();
+  if(!analyser){ analyser=audioCtx.createAnalyser(); analyser.fftSize=1024; analyser.smoothingTimeConstant=0.8; freqData=new Uint8Array(analyser.frequencyBinCount); }
+  if(!recDest){ recDest=audioCtx.createMediaStreamDestination(); try{ gainNode.connect(recDest); }catch(e){} }
+}
+async function startMic(){
+  ensureGraph();
+  if(audioCtx.state==="suspended") await audioCtx.resume();
+  try{ micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}); }
+  catch(e){ return {ok:false,err:e.name||"error"}; }
+  micSource=audioCtx.createMediaStreamSource(micStream);
+  micSource.connect(analyser);           // to analyser only (no speakers -> no echo)
+  try{ micSource.connect(recDest); }catch(e){}
+  micOn=true; audioReactive=true; return {ok:true};
+}
+function stopMic(){
+  try{ if(micSource) micSource.disconnect(); }catch(e){}
+  if(micStream) micStream.getTracks().forEach(t=>t.stop());
+  micStream=null; micSource=null; micOn=false;
+  audioReactive = !!(fileEl && !fileEl.paused);
+}
+function loadAudioFile(file){
+  ensureGraph();
+  if(audioCtx.state==="suspended") audioCtx.resume();
+  if(!fileEl){
+    fileEl=new Audio(); fileEl.loop=true;
+    fileSource=audioCtx.createMediaElementSource(fileEl);
+    fileSource.connect(analyser); fileSource.connect(audioCtx.destination); try{ fileSource.connect(recDest); }catch(e){}
+    fileEl.addEventListener("play",()=>{ audioReactive=true; });
+    fileEl.addEventListener("pause",()=>{ audioReactive=!!micOn; });
+    fileEl.addEventListener("ended",()=>{ audioReactive=!!micOn; });
+  }
+  if(fileEl.src) URL.revokeObjectURL(fileEl.src);
+  fileEl.src=URL.createObjectURL(file); fileName=file.name;
+  fileEl.play(); audioReactive=true;
+}
+function toggleFile(){ if(!fileEl) return false; if(fileEl.paused){ fileEl.play(); return true; } fileEl.pause(); return false; }
+function readAudio(){
+  if(!analyser || !audioReactive) return;
+  analyser.getByteFrequencyData(freqData);
+  const n=freqData.length; let sum=0,lo=0,mi=0,hi=0,loN=0,miN=0,hiN=0,maxV=0,maxI=0;
+  for(let i=0;i<n;i++){ const raw=freqData[i], v=raw/255, f=i/n; sum+=v;
+    if(raw>maxV){ maxV=raw; maxI=i; }
+    if(f<0.08){ lo+=v; loN++; } else if(f<0.30){ mi+=v; miN++; } else { hi+=v; hiN++; } }
+  const k=0.35;
+  audioLevel += (sum/n - audioLevel)*k;
+  bandLow  += ((loN?lo/loN:0) - bandLow)*k;
+  bandMid  += ((miN?mi/miN:0) - bandMid)*k;
+  bandHigh += ((hiN?hi/hiN:0) - bandHigh)*k;
+  micFreq = maxI*(audioCtx.sampleRate/2)/n;
+}
+
+/* ---- video/clip recorder (canvas + audio -> WebM/MP4 download) ---- */
+let mediaRec=null, recChunks=[], recording=false;
+function startRec(){
+  const vstream=canvas.captureStream(60);
+  if(recDest){ recDest.stream.getAudioTracks().forEach(t=>vstream.addTrack(t)); }
+  const types=["video/mp4;codecs=avc1","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
+  const mime=types.find(t=>window.MediaRecorder && MediaRecorder.isTypeSupported(t))||"";
+  try{ mediaRec=new MediaRecorder(vstream, mime?{mimeType:mime,videoBitsPerSecond:12000000}:undefined); }
+  catch(e){ return false; }
+  recChunks=[]; mediaRec.ondataavailable=e=>{ if(e.data&&e.data.size) recChunks.push(e.data); };
+  mediaRec.onstop=()=>{ const type=mediaRec.mimeType||"video/webm";
+    const blob=new Blob(recChunks,{type});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+    a.download="water-light-"+Date.now()+(type.indexOf("mp4")>=0?".mp4":".webm"); a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000); };
+  mediaRec.start(); recording=true; return true;
+}
+function stopRec(){ if(mediaRec&&recording){ try{ mediaRec.stop(); }catch(e){} } recording=false; }
+
+function hexRGB(h){ return [parseInt(h.slice(1,3),16)/255, parseInt(h.slice(3,5),16)/255, parseInt(h.slice(5,7),16)/255]; }
+function lightDir(l){
+  const az=l.az*Math.PI/180, el=l.el*Math.PI/180;
+  return [Math.cos(el)*Math.cos(az), Math.sin(el), Math.cos(el)*Math.sin(az)];
+}
+
+/* ============================== UI ============================== */
+const scroll=document.getElementById("scroll");
+const readouts={};
+function fmt(v){ return Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=10?v.toFixed(1):v.toFixed(2); }
+
+function section(title,open){
+  const s=document.createElement("div"); s.className="sec"+(open?"":" collapsed");
+  const hd=document.createElement("div"); hd.className="hd";
+  hd.innerHTML=`<span>${title}</span><span class="chev">▼</span>`;
+  const bd=document.createElement("div"); bd.className="bd";
+  hd.onclick=()=>s.classList.toggle("collapsed");
+  s.append(hd,bd); scroll.appendChild(s); return bd;
+}
+function slider(parent,key,label,min,max,step){
+  const row=document.createElement("div"); row.className="row";
+  const lab=document.createElement("label");
+  lab.innerHTML=`<span>${label}</span><span class="v" id="ro_${key}">${fmt(S[key])}</span>`;
+  const inp=document.createElement("input"); inp.type="range"; inp.min=min; inp.max=max; inp.step=step; inp.value=S[key];
+  inp.oninput=()=>{ S[key]=parseFloat(inp.value); document.getElementById("ro_"+key).textContent=fmt(S[key]); if(key==="res") setRes(S[key]); onSliderChange(key); };
+  readouts[key]=inp;
+  row.append(lab,inp); parent.appendChild(row); return inp;
+}
+const colorInputs={};
+function colorRow(parent,key,label){
+  const row=document.createElement("div"); row.className="row";
+  row.style.display="flex"; row.style.alignItems="center"; row.style.justifyContent="space-between";
+  const lab=document.createElement("label"); lab.style.marginBottom="0"; lab.style.flex="1";
+  lab.innerHTML=`<span>${label}</span>`;
+  const inp=document.createElement("input"); inp.type="color"; inp.value=S[key];
+  inp.style.width="40px"; inp.style.height="24px"; inp.style.border="none";
+  inp.style.borderRadius="5px"; inp.style.background="none"; inp.style.cursor="pointer"; inp.style.padding="0";
+  inp.oninput=()=>{ S[key]=inp.value; };
+  colorInputs[key]=inp;
+  row.append(lab,inp); parent.appendChild(row);
+}
+function chipToggle(parent,key,label){
+  const c=document.createElement("div"); c.className="chip"+(S[key]?" on":"");
+  c.textContent=label;
+  c.onclick=()=>{ S[key]=S[key]?0:1; c.classList.toggle("on",!!S[key]); };
+  readouts["chip_"+key]=c;
+  parent.appendChild(c); return c;
+}
+
+/* Mode */
+let modeBd=section("Render mode",true);
+const modeWrap=document.createElement("div"); modeWrap.className="modebtns";
+const mRefl=document.createElement("div"), mTrans=document.createElement("div");
+mRefl.className="chip"; mTrans.className="chip"; mRefl.textContent="Reflective"; mTrans.textContent="Transparent / caustics";
+function setMode(m){ S.mode=m; mRefl.classList.toggle("on",m===0); mTrans.classList.toggle("on",m===1); }
+mRefl.onclick=()=>setMode(0); mTrans.onclick=()=>setMode(1);
+modeWrap.append(mRefl,mTrans); modeBd.appendChild(modeWrap);
+setMode(S.mode);
+const specWrap=document.createElement("div"); specWrap.className="row"; specWrap.style.display="flex"; specWrap.style.alignItems="center"; specWrap.style.gap="9px"; specWrap.style.marginTop="12px";
+const specSw=document.createElement("div"); specSw.className="sw"+(S.spectral?" on":"");
+specSw.onclick=()=>{ S.spectral=S.spectral?0:1; specSw.classList.toggle("on",!!S.spectral); };
+const specLab=document.createElement("div"); specLab.style.fontSize="11px"; specLab.textContent="Spectral dispersion (diffraction rainbow)";
+specWrap.append(specSw,specLab); modeBd.appendChild(specWrap);
+const dispBd=modeBd; slider(dispBd,"dispersion","Dispersion strength",0,3,0.01);
+slider(dispBd,"specIntensity","Diffraction spectrum (rainbow bands)",0,2.5,0.01);
+slider(dispBd,"gratingLines","Diffraction bands (grating lines)",1,40,0.5);
+
+/* Waves */
+const wBd=section("Water surface — waves",true);
+const wt=document.createElement("div"); wt.className="toggles"; wt.style.marginBottom="4px";
+chipToggle(wt,"radialOn","Radial ripples");
+chipToggle(wt,"cymOn","Cymatics");
+chipToggle(wt,"interOn","Interference");
+chipToggle(wt,"chopOn","Ambient chop");
+wBd.appendChild(wt);
+slider(wBd,"gscale","Overall amplitude",0,3,0.01);
+slider(wBd,"relief","Vertical relief",0,3,0.01);
+const wh=document.createElement("div"); wh.className="hint"; wh.textContent="Radial";  wBd.appendChild(wh);
+slider(wBd,"radialAmp","· amplitude",0,0.4,0.005);
+slider(wBd,"radialFreq","· frequency",2,60,0.5);
+slider(wBd,"radialSpeed","· speed",0,60,0.1);
+const wh2=document.createElement("div"); wh2.className="hint"; wh2.textContent="Cymatics (Chladni mode)"; wBd.appendChild(wh2);
+slider(wBd,"cymAmp","· amplitude",0,0.4,0.005);
+slider(wBd,"cymM","· mode m",1,16,1);
+slider(wBd,"cymN","· mode n",1,16,1);
+slider(wBd,"cymSpeed","· speed",0,60,0.1);
+const wh3=document.createElement("div"); wh3.className="hint"; wh3.textContent="Interference (moving sources)"; wBd.appendChild(wh3);
+slider(wBd,"interAmp","· amplitude",0,0.3,0.005);
+slider(wBd,"interFreq","· frequency",2,40,0.5);
+slider(wBd,"interSpeed","· speed",0,60,0.1);
+const wh4=document.createElement("div"); wh4.className="hint"; wh4.textContent="Ambient chop"; wBd.appendChild(wh4);
+slider(wBd,"chopAmp","· amplitude",0,0.3,0.005);
+slider(wBd,"chopScale","· scale",1,20,0.1);
+slider(wBd,"chopSpeed","· speed",0,60,0.1);
+
+/* Sound */
+const auBd=section("Sound — tone generator",true);
+const toneBtn=document.createElement("div"); toneBtn.className="btn primary"; toneBtn.textContent="▶ Play tone";
+toneBtn.style.margin="4px 0 4px";
+toneBtn.onclick=()=>{
+  if(toneOn){ stopTone(); toneBtn.textContent="▶ Play tone"; }
+  else { startTone(); toneBtn.textContent="⏸ Stop tone"; }
+};
+auBd.appendChild(toneBtn);
+slider(auBd,"toneFreq","Frequency (Hz)",20,1000,1);
+// waveform radio chips
+const wfRow=document.createElement("div"); wfRow.className="row";
+const wfLab=document.createElement("label"); wfLab.style.marginBottom="6px"; wfLab.innerHTML="<span>Waveform</span>";
+const wfWrap=document.createElement("div"); wfWrap.className="toggles"; const wfChips={};
+[["sine","Sine"],["triangle","Triangle"],["square","Square"],["sawtooth","Saw"]].forEach(([v,t])=>{
+  const c=document.createElement("div"); c.className="chip"+(S.waveform===v?" on":""); c.textContent=t;
+  c.onclick=()=>{ S.waveform=v; for(const k in wfChips) wfChips[k].classList.toggle("on",k===v); if(osc) osc.type=v; };
+  wfChips[v]=c; wfWrap.appendChild(c);
+});
+wfRow.append(wfLab,wfWrap); auBd.appendChild(wfRow);
+slider(auBd,"volume","Volume",0,1,0.01);
+// link-to-pitch switch
+const lkRow=document.createElement("div"); lkRow.className="row";
+lkRow.style.display="flex"; lkRow.style.alignItems="center"; lkRow.style.gap="9px"; lkRow.style.marginTop="12px";
+const lkSw=document.createElement("div"); lkSw.className="sw"+(S.linkPitch?" on":"");
+lkSw.onclick=()=>{ S.linkPitch=S.linkPitch?0:1; lkSw.classList.toggle("on",!!S.linkPitch); applyPitchLink(); };
+const lkLab=document.createElement("div"); lkLab.style.fontSize="11px"; lkLab.textContent="Link pattern to pitch (higher = finer)";
+lkRow.append(lkSw,lkLab); auBd.appendChild(lkRow);
+const auHint=document.createElement("div"); auHint.className="hint"; auHint.style.marginTop="6px";
+auHint.textContent="Note: Sasha's real 15.15 Hz is below hearing — audible tones start around 20–30 Hz.";
+auBd.appendChild(auHint);
+
+// microphone input — water reacts to live sound
+const micBtn=document.createElement("div"); micBtn.className="btn"; micBtn.textContent="🎤 Use microphone";
+micBtn.style.margin="14px 0 4px";
+micBtn.onclick=async ()=>{
+  if(micOn){ stopMic(); micBtn.textContent="🎤 Use microphone"; micBtn.classList.remove("primary"); return; }
+  micBtn.textContent="🎤 Requesting…";
+  const r=await startMic();
+  if(r.ok){ micBtn.textContent="🎤 Mic on — listening"; micBtn.classList.add("primary"); }
+  else { micBtn.textContent="🎤 Use microphone";
+    micBtn.classList.remove("primary");
+    micHint.textContent = r.err==="NotAllowedError"
+      ? "Microphone was blocked. Allow mic access for this page in your browser, then try again."
+      : "Couldn't open the microphone ("+r.err+").";
+    micHint.style.color="#ff9a6b";
+  }
+};
+auBd.appendChild(micBtn);
+slider(auBd,"micSens","Mic sensitivity",0,4,0.01);
+const micHint=document.createElement("div"); micHint.className="hint"; micHint.style.marginTop="4px";
+micHint.textContent="Turn this on and the water dances to sound from your mic — talk, clap, or play music.";
+auBd.appendChild(micHint);
+
+// load an audio file (MP3 etc.) — drag-drop anywhere also works
+const fileBtn=document.createElement("div"); fileBtn.className="btn"; fileBtn.id="fileBtn"; fileBtn.textContent="🎵 Load audio file";
+fileBtn.style.margin="14px 0 4px";
+const fileInput=document.createElement("input"); fileInput.type="file"; fileInput.accept="audio/*"; fileInput.style.display="none";
+fileInput.onchange=()=>{ if(fileInput.files&&fileInput.files[0]){ loadAudioFile(fileInput.files[0]); fileBtn.textContent="⏸ "+ (fileName.length>20?fileName.slice(0,20)+"…":fileName); fileBtn.classList.add("primary"); } };
+fileBtn.onclick=()=>{
+  if(fileEl && fileEl.src){ const playing=toggleFile(); fileBtn.classList.toggle("primary",playing);
+    fileBtn.textContent=(playing?"⏸ ":"▶ ")+(fileName.length>20?fileName.slice(0,20)+"…":fileName); }
+  else fileInput.click();
+};
+auBd.append(fileBtn,fileInput);
+
+// frequency-band reactivity
+const brRow=document.createElement("div"); brRow.className="row";
+brRow.style.display="flex"; brRow.style.alignItems="center"; brRow.style.gap="9px"; brRow.style.marginTop="12px";
+const brSw=document.createElement("div"); brSw.className="sw"+(S.bandReact?" on":"");
+brSw.onclick=()=>{ S.bandReact=S.bandReact?0:1; brSw.classList.toggle("on",!!S.bandReact); };
+const brLab=document.createElement("div"); brLab.style.fontSize="11px"; brLab.textContent="Frequency-band reactivity (bass→ripples, mid→interference, treble→cymatics)";
+brRow.append(brSw,brLab); auBd.appendChild(brRow);
+slider(auBd,"bandAmt","Band reactivity amount",0,3,0.01);
+
+/* Lights */
+const lBd=section("Lighting",true);
+S.lights.forEach((l,i)=>{
+  const box=document.createElement("div"); box.className="light";
+  const lh=document.createElement("div"); lh.className="lh";
+  const sw=document.createElement("div"); sw.className="sw"+(l.on?" on":"");
+  sw.onclick=()=>{ l.on=l.on?0:1; sw.classList.toggle("on",!!l.on); };
+  const nm=document.createElement("div"); nm.className="nm"; nm.textContent="Light "+(i+1);
+  const col=document.createElement("input"); col.type="color"; col.value=l.color;
+  col.oninput=()=>{ l.color=col.value; };
+  lh.append(sw,nm,col); box.appendChild(lh);
+  const mk=(key,label,min,max,step)=>{
+    const row=document.createElement("div"); row.className="row"; row.style.margin="8px 0 0";
+    const lab=document.createElement("label"); lab.innerHTML=`<span>${label}</span><span class="v">${fmt(l[key])}</span>`;
+    const vspan=lab.querySelector(".v");
+    const inp=document.createElement("input"); inp.type="range"; inp.min=min; inp.max=max; inp.step=step; inp.value=l[key];
+    inp.oninput=()=>{ l[key]=parseFloat(inp.value); vspan.textContent=fmt(l[key]); };
+    l["_"+key]=inp; l["_v"+key]=vspan;
+    row.append(lab,inp); box.appendChild(row);
+  };
+  mk("az","Azimuth °",0,360,1);
+  mk("el","Elevation °",0,90,1);
+  mk("int","Intensity",0,3,0.01);
+  l._sw=sw; l._col=col;
+  lBd.appendChild(box);
+});
+
+/* Camera */
+const cBd=section("Camera",true);
+slider(cBd,"camAz","Azimuth °",0,360,0.5);
+slider(cBd,"camEl","Elevation (angle above) °",2,89,0.5);
+slider(cBd,"camDist","Distance",3,20,0.05);
+slider(cBd,"camTargetY","Look-at height",-2,2,0.01);
+slider(cBd,"fov","Field of view °",15,80,0.5);
+slider(cBd,"autoRotate","Auto-rotate (°/sec)",0,40,0.5);
+const ch=document.createElement("div"); ch.className="hint"; ch.style.marginTop="6px";
+ch.textContent="Tip: drag the canvas to orbit, scroll to zoom — the sliders stay in sync."; cBd.appendChild(ch);
+
+/* Material */
+const matBd=section("Material & caustics",false);
+colorRow(matBd,"matColor","Liquid color (reflective mode)");
+slider(matBd,"matLevel","Liquid color amount",0,1.5,0.01);
+slider(matBd,"shininess","Highlight sharpness",2,400,1);
+slider(matBd,"reflectivity","Reflectivity (reflective mode)",0,1.5,0.01);
+slider(matBd,"bodyLight","Body fill light — 0 = true black",0,2,0.01);
+slider(matBd,"causticGain","Caustic focus",0,0.2,0.001);
+slider(matBd,"causticBright","Caustic brightness",0,2,0.01);
+slider(matBd,"groundY","Pool floor depth",-3,-0.2,0.01);
+
+/* Focus & glow (bokeh / dreamy look) */
+const fgBd=section("Focus & glow (bokeh)",false);
+slider(fgBd,"softFocus","Soft focus (dreamy blur)",0,1,0.01);
+slider(fgBd,"glow","Glow / bloom",0,1.5,0.01);
+slider(fgBd,"trails","Trails / motion blur",0,0.96,0.01);
+const fgHint=document.createElement("div"); fgHint.className="hint"; fgHint.style.marginTop="6px";
+fgHint.textContent="Soft focus blurs the whole frame; glow blooms the bright colors — together they give vom Dorp's dreamy, out-of-focus look.";
+fgBd.appendChild(fgHint);
+
+/* Sim */
+const sBd=section("Simulation",false);
+slider(sBd,"speed","Time speed (crank it up!)",0,200,0.1);
+// live effective-frequency readout (temporal)
+const hzOut=document.createElement("div"); hzOut.className="hint"; hzOut.id="hzOut";
+hzOut.style.color="var(--accent)"; hzOut.style.fontSize="12px"; hzOut.style.margin="-4px 0 8px";
+sBd.appendChild(hzOut);
+// dedicated "set frequency in real Hz" input
+const hzRow=document.createElement("div"); hzRow.className="row";
+const hzLab=document.createElement("label"); hzLab.innerHTML='<span>Set frequency (Hz)</span>';
+const hzInp=document.createElement("input"); hzInp.type="number"; hzInp.min="0"; hzInp.max="32"; hzInp.step="0.05";
+hzInp.value=currentHz().toFixed(2);
+hzInp.style.width="100%"; hzInp.style.background="var(--panel2)"; hzInp.style.border="1px solid var(--line)";
+hzInp.style.borderRadius="7px"; hzInp.style.color="var(--txt)"; hzInp.style.padding="7px 9px"; hzInp.style.fontSize="12px";
+hzInp.onchange=()=>setDriveHz(parseFloat(hzInp.value)||0);
+hzRow.append(hzLab,hzInp); sBd.appendChild(hzRow);
+const hzNote=document.createElement("div"); hzNote.className="hint";
+hzNote.textContent="Sets the water to oscillate at a real frequency. Above ~30 Hz a 60fps screen can't show the wobble (it aliases) — for higher tones use 'Link pattern to pitch', where finer pattern = higher frequency.";
+sBd.appendChild(hzNote);
+slider(sBd,"res","Mesh resolution",60,360,10);
+
+/* Presets */
+const pBd=section("Presets",true);
+const pWrap=document.createElement("div"); pWrap.className="presets"; pBd.appendChild(pWrap);
+const PRESETS={
+  "15.15 Hz (Sasha)":{mode:0,spectral:1,radialOn:1,cymOn:0,interOn:0,chopOn:0,radialAmp:0.14,radialFreq:20,radialSpeed:2.6,gscale:1,relief:1,shininess:160,dispersion:1.4,reflectivity:1,camAz:48,camEl:22,camDist:8.6,camTargetY:0,
+    lights:[{on:1,color:"#fff2e0",az:40,el:30,int:1.3},{on:1,color:"#4aa0ff",az:220,el:18,int:0.5},{on:0,color:"#ff5ab0",az:305,el:52,int:0.9}]},
+  "Cymatic figure":{mode:0,spectral:0,radialOn:0,cymOn:1,interOn:0,chopOn:0,cymAmp:0.18,cymM:6,cymN:4,cymSpeed:1.6,gscale:1,relief:1.2,shininess:90,reflectivity:1.1,camAz:0,camEl:78,camDist:8,camTargetY:0,
+    lights:[{on:1,color:"#ffffff",az:60,el:60,int:1.2},{on:1,color:"#ff9a3c",az:250,el:35,int:0.7},{on:0,color:"#ff5ab0",az:305,el:52,int:0.9}]},
+  "Caustic pool":{mode:1,spectral:1,radialOn:0,cymOn:0,interOn:1,chopOn:1,interAmp:0.09,interFreq:12,interSpeed:2.4,chopAmp:0.06,chopScale:7,chopSpeed:1.2,gscale:1,relief:1,causticGain:0.05,causticBright:0.8,groundY:-1.4,dispersion:1.2,camAz:30,camEl:55,camDist:9,camTargetY:-0.4,
+    lights:[{on:1,color:"#fff6e6",az:70,el:70,int:1.4},{on:0,color:"#4aa0ff",az:220,el:18,int:0.5},{on:0,color:"#ff5ab0",az:305,el:52,int:0.9}]},
+  "Chaos / three colors":{mode:0,spectral:1,radialOn:1,cymOn:1,interOn:1,chopOn:1,radialAmp:0.08,cymAmp:0.06,cymM:5,cymN:7,interAmp:0.06,chopAmp:0.05,gscale:1.1,relief:1,shininess:140,dispersion:1.8,reflectivity:1,camAz:60,camEl:28,camDist:9.5,camTargetY:0,
+    lights:[{on:1,color:"#ff4d6d",az:30,el:35,int:1.1},{on:1,color:"#4dff9e",az:160,el:30,int:1.0},{on:1,color:"#4d8bff",az:280,el:40,int:1.1}]},
+  "▪ vom Dorp · Spectrum":{mode:0,spectral:1,radialOn:1,cymOn:0,interOn:0,chopOn:1,radialAmp:0.13,radialFreq:34,radialSpeed:4.0,chopAmp:0.04,chopScale:9,chopSpeed:1.5,gscale:1,relief:1.2,
+    shininess:120,dispersion:1.5,reflectivity:0.9,matColor:"#0e1622",matLevel:0.12,bodyLight:0.5,specIntensity:1.7,gratingLines:15,softFocus:0.08,glow:0.3,
+    camAz:52,camEl:13,camDist:7.4,camTargetY:0,fov:40,
+    lights:[{on:1,color:"#ffffff",az:45,el:12,int:1.4},{on:1,color:"#3aa0ff",az:225,el:16,int:0.6},{on:0,color:"#ff5ab0",az:305,el:52,int:0.9}]},
+  "▪ vom Dorp · Bokeh":{mode:0,spectral:1,radialOn:1,cymOn:0,interOn:1,chopOn:0,radialAmp:0.12,radialFreq:16,radialSpeed:2.4,interAmp:0.08,interFreq:10,interSpeed:2.2,gscale:1,relief:1.1,
+    shininess:110,dispersion:1.4,reflectivity:0.9,matColor:"#0d1420",matLevel:0.14,bodyLight:0.8,specIntensity:0.8,gratingLines:8,softFocus:0.55,glow:0.65,
+    camAz:38,camEl:20,camDist:6.6,camTargetY:0,fov:47,
+    lights:[{on:1,color:"#2a6cff",az:40,el:32,int:1.7},{on:1,color:"#ffd21e",az:215,el:20,int:1.5},{on:1,color:"#37d13a",az:315,el:46,int:1.2}]},
+  "▪ vom Dorp · Crystalline":{mode:0,spectral:1,radialOn:0,cymOn:1,interOn:1,chopOn:0,cymAmp:0.05,cymM:9,cymN:11,cymSpeed:1.4,interAmp:0.1,interFreq:22,interSpeed:3.0,gscale:1.1,relief:1.1,
+    shininess:240,dispersion:1.6,reflectivity:0.8,matColor:"#16202e",matLevel:0.16,bodyLight:0.4,specIntensity:0.85,gratingLines:19,softFocus:0.12,glow:0.35,
+    camAz:35,camEl:30,camDist:6.8,camTargetY:0,fov:42,
+    lights:[{on:1,color:"#ffffff",az:60,el:52,int:1.0},{on:1,color:"#23c6d6",az:205,el:25,int:0.7},{on:1,color:"#d8b24a",az:300,el:30,int:0.5}]},
+};
+Object.keys(PRESETS).forEach(name=>{
+  const c=document.createElement("div"); c.className="chip"; c.textContent=name;
+  c.onclick=()=>applyPreset(PRESETS[name]); pWrap.appendChild(c);
+});
+
+function syncUI(){
+  for(const k in readouts){
+    if(k.startsWith("chip_")){ const key=k.slice(5); readouts[k].classList.toggle("on",!!S[key]); }
+    else { readouts[k].value=S[k]; const ro=document.getElementById("ro_"+k); if(ro) ro.textContent=fmt(S[k]); }
+  }
+  setMode(S.mode); specSw.classList.toggle("on",!!S.spectral);
+  for(const k in colorInputs){ colorInputs[k].value=S[k]; }
+  for(const k in wfChips){ wfChips[k].classList.toggle("on",k===S.waveform); }
+  lkSw.classList.toggle("on",!!S.linkPitch);
+  brSw.classList.toggle("on",!!S.bandReact);
+  if(document.activeElement!==hzInp) hzInp.value=currentHz().toFixed(2);
+  if(osc){ osc.type=S.waveform; osc.frequency.setTargetAtTime(S.toneFreq,audioCtx.currentTime,0.02); }
+  S.lights.forEach(l=>{
+    l._sw.classList.toggle("on",!!l.on); l._col.value=l.color;
+    ["az","el","int"].forEach(key=>{ if(l["_"+key]){ l["_"+key].value=l[key]; l["_v"+key].textContent=fmt(l[key]); } });
+  });
+}
+function applyState(src){
+  // mutate in place so light objects keep their DOM/slider bindings
+  const keep=S.lights;
+  for(const k in src){ if(k!=="lights") S[k]=structuredClone(src[k]); }
+  if(src.lights) src.lights.forEach((pl,i)=>{ if(keep[i]) Object.assign(keep[i],{on:pl.on,color:pl.color,az:pl.az,el:pl.el,int:pl.int}); });
+  syncUI();
+}
+function applyPreset(p){ applyState(Object.assign({}, DEF, p)); }
+
+/* buttons */
+let playing=true;
+const playBtn=document.getElementById("playBtn");
+function togglePlay(){
+  playing=!playing;
+  playBtn.textContent=playing?"⏸ Pause":"▶ Play (paused)";
+  playBtn.classList.toggle("paused",!playing);
+}
+playBtn.onclick=togglePlay;
+document.getElementById("resetBtn").onclick=()=>{ applyState(DEF); };
+document.getElementById("randBtn").onclick=()=>{
+  const R=(a,b)=>a+Math.random()*(b-a);
+  S.radialOn=Math.random()<0.7?1:0; S.cymOn=Math.random()<0.5?1:0;
+  S.interOn=Math.random()<0.5?1:0; S.chopOn=Math.random()<0.4?1:0;
+  if(!S.radialOn&&!S.cymOn&&!S.interOn&&!S.chopOn) S.radialOn=1;
+  S.radialFreq=R(6,40); S.radialSpeed=R(1,5); S.cymM=Math.round(R(2,12)); S.cymN=Math.round(R(2,12));
+  S.interFreq=R(6,26); S.dispersion=R(0.6,2.4); S.shininess=R(40,260);
+  S.camAz=R(0,360); S.camEl=R(15,75);
+  S.lights.forEach(l=>{ l.az=R(0,360); l.el=R(15,80); });
+  syncUI();
+};
+document.getElementById("capBtn").onclick=()=>{
+  render(performance.now());
+  canvas.toBlob(bl=>{
+    const a=document.createElement("a"); a.href=URL.createObjectURL(bl);
+    a.download="water-light-"+Date.now()+".png"; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  },"image/png");
+};
+const recBtn=document.getElementById("recBtn");
+recBtn.onclick=()=>{
+  if(recording){ stopRec(); recBtn.textContent="⏺ Record video"; recBtn.classList.remove("primary"); }
+  else { const ok=startRec(); if(ok){ recBtn.textContent="⏹ Stop & save"; recBtn.classList.add("primary"); }
+    else { recBtn.textContent="⏺ Recording unsupported"; } }
+};
+const shareBtn=document.getElementById("shareBtn");
+function buildShareURL(){
+  const o={}; for(const k in S){ if(k!=="lights") o[k]=S[k]; }
+  o.lights=S.lights.map(l=>({on:l.on,color:l.color,az:l.az,el:l.el,int:l.int}));
+  return location.origin+location.pathname+"?s="+btoa(encodeURIComponent(JSON.stringify(o)));
+}
+shareBtn.onclick=async ()=>{
+  const url=buildShareURL();
+  try{ await navigator.clipboard.writeText(url); shareBtn.textContent="🔗 Link copied!"; }
+  catch(e){ shareBtn.textContent="🔗 Copy from address bar"; try{ history.replaceState(null,"",url); }catch(_){} }
+  setTimeout(()=>{ shareBtn.textContent="🔗 Share link"; },1800);
+};
+
+/* help overlay */
+const help=document.getElementById("help");
+document.getElementById("helpBtn").onclick=()=>help.classList.add("open");
+document.getElementById("helpClose").onclick=()=>help.classList.remove("open");
+help.addEventListener("click",e=>{ if(e.target===help) help.classList.remove("open"); });
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape") help.classList.remove("open");
+  if(e.code==="Space" && e.target.tagName!=="INPUT"){ e.preventDefault(); togglePlay(); }
+});
+
+/* orbit controls */
+let dragging=false,lx=0,ly=0;
+canvas.addEventListener("pointerdown",e=>{dragging=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointerup",e=>{dragging=false;});
+canvas.addEventListener("pointermove",e=>{
+  if(!dragging) return;
+  S.camAz=(S.camAz - (e.clientX-lx)*0.3 +360)%360;
+  S.camEl=Math.min(89,Math.max(2, S.camEl + (e.clientY-ly)*0.3));
+  lx=e.clientX; ly=e.clientY;
+  readouts.camAz.value=S.camAz; document.getElementById("ro_camAz").textContent=fmt(S.camAz);
+  readouts.camEl.value=S.camEl; document.getElementById("ro_camEl").textContent=fmt(S.camEl);
+});
+canvas.addEventListener("wheel",e=>{
+  e.preventDefault();
+  S.camDist=Math.min(20,Math.max(3, S.camDist + e.deltaY*0.01));
+  readouts.camDist.value=S.camDist; document.getElementById("ro_camDist").textContent=fmt(S.camDist);
+},{passive:false});
+
+let pendingRes=null;
+function setRes(n){ pendingRes=Math.round(n/10)*10; }
+
+/* ============================== render ============================== */
+function resize(){
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.floor(canvas.clientWidth*dpr), h=Math.floor(canvas.clientHeight*dpr);
+  if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
+}
+let simTime=0, lastT=performance.now();
+
+function applyWave(p){
+  const react = audioReactive?1:0;
+  const g = S.gscale * (react ? (1.0 + audioLevel*S.micSens*4.0) : 1.0);
+  const useBands = react && S.bandReact;
+  const bl = useBands ? bandLow*S.bandAmt*3.0 : 0.0;   // bass  -> radial ripples
+  const bm = useBands ? bandMid*S.bandAmt*3.0 : 0.0;   // mids  -> interference / chop
+  const bh = useBands ? bandHigh*S.bandAmt*3.0 : 0.0;  // treble-> cymatics detail
+  setF(p,"u_time",simTime); setF(p,"u_gscale",g);
+  setF(p,"u_radialOn",S.radialOn); setF(p,"u_radialAmp",S.radialAmp*(1.0+bl)); setF(p,"u_radialFreq",S.radialFreq); setF(p,"u_radialSpeed",S.radialSpeed);
+  setF(p,"u_cymOn",S.cymOn); setF(p,"u_cymAmp",S.cymAmp*(1.0+bh)); setF(p,"u_cymM",S.cymM); setF(p,"u_cymN",S.cymN); setF(p,"u_cymSpeed",S.cymSpeed);
+  setF(p,"u_interOn",S.interOn); setF(p,"u_interAmp",S.interAmp*(1.0+bm)); setF(p,"u_interFreq",S.interFreq); setF(p,"u_interSpeed",S.interSpeed);
+  setF(p,"u_chopOn",S.chopOn); setF(p,"u_chopAmp",S.chopAmp*(1.0+bm*0.5)); setF(p,"u_chopScale",S.chopScale); setF(p,"u_chopSpeed",S.chopSpeed);
+}
+function applyLights(p){
+  let n=0; const dir=new Float32Array(9),col=new Float32Array(9),it=new Float32Array(3);
+  S.lights.forEach(l=>{ if(l.on){ const d=lightDir(l),c=hexRGB(l.color);
+    dir[n*3]=d[0];dir[n*3+1]=d[1];dir[n*3+2]=d[2];
+    col[n*3]=c[0];col[n*3+1]=c[1];col[n*3+2]=c[2]; it[n]=l.int; n++; } });
+  setI(p,"u_numLights",n); set3v(p,"u_lightDir[0]",dir); set3v(p,"u_lightColor[0]",col); set1v(p,"u_lightInt[0]",it);
+}
+
+function render(now){
+  if(pendingRes && pendingRes!==gridN){ gridN=pendingRes; buildGrid(gridN); pendingRes=null; }
+  resize();
+  ensureFBOs(canvas.width,canvas.height);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFBO);
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.clearColor(0.02,0.025,0.04,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+
+  const el=S.camEl*Math.PI/180, az=S.camAz*Math.PI/180;
+  const tgt=[0,S.camTargetY,0];
+  const eye=[tgt[0]+S.camDist*Math.cos(el)*Math.cos(az), tgt[1]+S.camDist*Math.sin(el), tgt[2]+S.camDist*Math.cos(el)*Math.sin(az)];
+  const proj=perspective(S.fov*Math.PI/180, canvas.width/canvas.height, 0.05, 100);
+  const view=lookAt(eye,tgt,[0,1,0]);
+  const vp=mul(proj,view);
+  const ivp=invert(vp);
+
+  /* background */
+  gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
+  gl.useProgram(progBg); gl.bindVertexArray(bgVAO);
+  applyLights(progBg); setM(progBg,"u_invViewProj",ivp); set3(progBg,"u_camPos",eye[0],eye[1],eye[2]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+
+  if(S.mode===1){
+    /* pool floor + caustics */
+    gl.useProgram(progGround); gl.bindVertexArray(groundVAO);
+    applyWave(progGround); applyLights(progGround);
+    setM(progGround,"u_viewProj",vp);
+    setF(progGround,"u_size",S.size); setF(progGround,"u_relief",S.relief);
+    setF(progGround,"u_groundY",S.groundY); setF(progGround,"u_causticGain",S.causticGain);
+    setF(progGround,"u_causticBright",S.causticBright);
+    setF(progGround,"u_spectral",S.spectral); setF(progGround,"u_dispersion",S.dispersion);
+    gl.drawElements(gl.TRIANGLES,6,gl.UNSIGNED_SHORT,0);
+  }
+
+  /* water */
+  gl.useProgram(progWater); gl.bindVertexArray(waterVAO);
+  applyWave(progWater); applyLights(progWater);
+  setM(progWater,"u_viewProj",vp);
+  setF(progWater,"u_relief",S.relief); setF(progWater,"u_size",S.size);
+  set3(progWater,"u_camPos",eye[0],eye[1],eye[2]);
+  setI(progWater,"u_mode",S.mode);
+  setF(progWater,"u_spectral",S.spectral); setF(progWater,"u_dispersion",S.dispersion);
+  setF(progWater,"u_shininess",S.shininess); setF(progWater,"u_reflectivity",S.reflectivity);
+  setF(progWater,"u_bodyLight",S.bodyLight);
+  const mc=hexRGB(S.matColor); set3(progWater,"u_matColor",mc[0],mc[1],mc[2]); setF(progWater,"u_matLevel",S.matLevel);
+  setF(progWater,"u_gratingLines",S.gratingLines); setF(progWater,"u_specIntensity",S.specIntensity);
+  setF(progWater,"u_time",simTime);
+  if(S.mode===1){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); }
+  gl.drawElements(gl.TRIANGLES,waterIndexCount,gl.UNSIGNED_INT,0);
+  gl.disable(gl.BLEND);
+  gl.bindVertexArray(null);
+
+  /* ---- trails: srcTex = max(scene, prevAccum*fade) ---- */
+  gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
+  let srcTex=sceneTex;
+  if(S.trails>0.001){
+    const curF=accCur?accFboB:accFboA, curT=accCur?accTexB:accTexA, prevT=accCur?accTexA:accTexB;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,curF); gl.viewport(0,0,fboW,fboH);
+    gl.useProgram(progTrail); gl.bindVertexArray(trailVAO);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,sceneTex); setI(progTrail,"u_scene",0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,prevT); setI(progTrail,"u_prev",1);
+    setF(progTrail,"u_fade",clampv(S.trails,0.0,0.98)); gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.activeTexture(gl.TEXTURE0);
+    srcTex=curT; accCur=accCur?0:1;
+  }
+
+  /* ---- post-process: blur -> soft-focus / glow composite ---- */
+  const rad=1.0+(S.softFocus+S.glow)*2.2;
+  // horizontal blur (srcTex -> A, half res)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fboA); gl.viewport(0,0,bw,bh);
+  gl.useProgram(progBlur); gl.bindVertexArray(blurVAO);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,srcTex); setI(progBlur,"u_tex",0);
+  set2(progBlur,"u_dir",rad/bw,0.0); gl.drawArrays(gl.TRIANGLES,0,3);
+  // vertical blur (A -> B)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fboB); gl.viewport(0,0,bw,bh);
+  gl.bindTexture(gl.TEXTURE_2D,texA); setI(progBlur,"u_tex",0);
+  set2(progBlur,"u_dir",0.0,rad/bh); gl.drawArrays(gl.TRIANGLES,0,3);
+  // composite -> screen
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,canvas.width,canvas.height);
+  gl.useProgram(progComp); gl.bindVertexArray(compVAO);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,srcTex); setI(progComp,"u_scene",0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,texB); setI(progComp,"u_blur",1);
+  setF(progComp,"u_softFocus",S.softFocus); setF(progComp,"u_glow",S.glow);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+  gl.bindVertexArray(null);
+}
+
+function loop(now){
+  const dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
+  readAudio();
+  if(S.autoRotate){ S.camAz=(S.camAz + S.autoRotate*dt + 360)%360;
+    if(readouts.camAz){ readouts.camAz.value=S.camAz; const r=document.getElementById("ro_camAz"); if(r) r.textContent=fmt(S.camAz); } }
+  const hz=currentHz();
+  hzOut.textContent = hz>0 ? ("≈ "+hz.toFixed(2)+" Hz  (temporal oscillation)") : "— no active wave —";
+  if(playing) simTime+=dt*S.speed;
+  render(now);
+  requestAnimationFrame(loop);
+}
+
+/* drag-drop an audio file anywhere to drive the water */
+window.addEventListener("dragover",e=>{ e.preventDefault(); });
+window.addEventListener("drop",e=>{
+  e.preventDefault();
+  const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(f && f.type.indexOf("audio")===0){
+    loadAudioFile(f);
+    const fb=document.getElementById("fileBtn");
+    if(fb){ fb.classList.add("primary"); fb.textContent="⏸ "+(f.name.length>20?f.name.slice(0,20)+"…":f.name); }
+  }
+});
+
+/* open a shared settings link (?s=...) */
+try{
+  const p=new URLSearchParams(location.search).get("s");
+  if(p){ const o=JSON.parse(decodeURIComponent(atob(p))); applyState(o); }
+}catch(e){}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water · Light · Sound — Overview</title>
+<meta name="description" content="An interactive studio for making sound and vibration visible through water and light — inspired by Sasha vom Dorp.">
+<style>
+  :root{
+    --bg:#07080c; --panel:rgba(255,255,255,.04); --line:rgba(255,255,255,.10);
+    --txt:#eef1f7; --dim:#9aa3b6; --accent:#5cc8ff;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--txt);font-family:var(--font);line-height:1.6;overflow-x:hidden;}
+  a{color:inherit;text-decoration:none;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px;}
+
+  /* hero */
+  .hero{position:relative;min-height:76vh;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;}
+  #ripple{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  .hero::after{content:"";position:absolute;inset:0;background:
+    radial-gradient(ellipse at center,transparent 30%,rgba(7,8,12,.55) 78%,var(--bg) 100%);pointer-events:none;}
+  .hero-in{position:relative;z-index:2;padding:40px 22px;}
+  .eyebrow{font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--dim);margin-bottom:16px;}
+  h1{font-size:clamp(34px,6vw,68px);font-weight:750;letter-spacing:-.01em;line-height:1.05;
+    background:linear-gradient(100deg,#5cc8ff,#8f7bff 35%,#ff7ac6 62%,#ffd21e 88%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+  .tagline{margin:20px auto 0;max-width:640px;font-size:clamp(15px,2.2vw,19px);color:#cfd6e4;}
+  .cta{margin-top:34px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap;}
+  .btn{display:inline-block;padding:14px 26px;border-radius:12px;font-weight:650;font-size:15px;transition:.15s;border:1px solid var(--line);}
+  .btn.primary{background:var(--accent);color:#04121b;border-color:var(--accent);box-shadow:0 6px 30px rgba(92,200,255,.3);}
+  .btn.primary:hover{transform:translateY(-2px);box-shadow:0 10px 40px rgba(92,200,255,.45);}
+  .btn.ghost{background:rgba(255,255,255,.05);color:var(--txt);}
+  .btn.ghost:hover{border-color:var(--accent);color:#fff;}
+
+  /* sections */
+  section{padding:66px 0;}
+  .lead{max-width:720px;margin:0 auto 8px;text-align:center;}
+  .lead h2{font-size:clamp(24px,3.6vw,34px);font-weight:700;letter-spacing:-.01em;}
+  .lead p{color:var(--dim);margin-top:12px;font-size:16px;}
+  .kicker{text-align:center;font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--accent);margin-bottom:12px;}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:38px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;transition:.15s;}
+  .card:hover{border-color:rgba(92,200,255,.4);transform:translateY(-3px);background:rgba(255,255,255,.06);}
+  .card .ic{font-size:26px;margin-bottom:12px;display:block;}
+  .card h3{font-size:17px;font-weight:650;margin-bottom:8px;}
+  .card p{color:var(--dim);font-size:14.5px;}
+  .card b{color:var(--txt);font-weight:600;}
+
+  /* presets band */
+  .band{background:linear-gradient(180deg,rgba(143,123,255,.08),rgba(255,122,198,.05));border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+  .chips{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:30px;}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-size:14px;background:rgba(255,255,255,.04);color:#dbe2f0;}
+  .chip span{color:var(--accent);}
+
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:36px;}
+  .step{text-align:center;padding:10px;}
+  .step .n{width:40px;height:40px;border-radius:50%;border:1px solid var(--accent);color:var(--accent);
+    display:flex;align-items:center;justify-content:center;font-weight:700;margin:0 auto 14px;}
+  .step p{color:var(--dim);font-size:14.5px;}
+  .step b{color:var(--txt);}
+
+  /* changelog timeline */
+  .timeline{max-width:720px;margin:40px auto 0;position:relative;padding-left:28px;}
+  .timeline::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;
+    background:linear-gradient(180deg,var(--accent),rgba(143,123,255,.5),transparent);opacity:.55;}
+  .rel{position:relative;padding:0 0 28px;}
+  .rel::before{content:"";position:absolute;left:-27px;top:4px;width:12px;height:12px;border-radius:50%;
+    background:var(--accent);box-shadow:0 0 0 4px rgba(92,200,255,.14);}
+  .rel.latest::before{background:#ff7ac6;box-shadow:0 0 0 4px rgba(255,122,198,.16);}
+  .ver{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.03em;
+    color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:3px 11px;margin-bottom:9px;}
+  .rel.latest .ver{color:#ff9ad4;}
+  .tag-new{background:#ff7ac6;color:#1a0a14;border-radius:999px;font-size:10px;padding:1px 7px;letter-spacing:.05em;}
+  .rel h4{font-size:16px;font-weight:650;margin-bottom:9px;}
+  .rel ul{list-style:none;}
+  .rel li{color:var(--dim);font-size:14.5px;padding-left:18px;position:relative;margin:5px 0;}
+  .rel li::before{content:"›";position:absolute;left:0;color:var(--accent);}
+  .rel li b{color:var(--txt);font-weight:600;}
+
+  .finalcta{text-align:center;}
+  footer{border-top:1px solid var(--line);padding:36px 0 60px;text-align:center;color:var(--dim);font-size:13.5px;}
+  footer a{color:var(--accent);}
+  .note{font-size:12.5px;color:#6d7488;max-width:560px;margin:14px auto 0;}
+</style>
+</head>
+<body>
+
+  <div class="hero">
+    <canvas id="ripple"></canvas>
+    <div class="hero-in">
+      <div class="eyebrow">Sound · Light · Water</div>
+      <h1>Water · Light · Sound</h1>
+      <p class="tagline">An interactive studio for making sound and vibration <em>visible</em> through water and light — inspired by the photography of <b>Sasha vom Dorp</b>.</p>
+      <div class="cta">
+        <a class="btn primary" href="index.html">Open the studio →</a>
+        <a class="btn ghost" href="#features">See what's inside</a>
+      </div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="kicker">What's inside</div>
+      <div class="lead"><h2>A whole studio in your browser</h2>
+      <p>No install, nothing to download — it runs live on any device. Every knob updates the water instantly.</p></div>
+
+      <div class="grid">
+        <div class="card"><span class="ic">🌊</span><h3>Two ways to see it</h3><p><b>Reflective</b> — a dark, mirror-like liquid where light streaks across the ripples. <b>Transparent</b> — clear water over a floor lit by shimmering caustics.</p></div>
+        <div class="card"><span class="ic">〰️</span><h3>Shape the water</h3><p>Mix four vibration patterns — <b>radial ripples</b>, <b>cymatics</b> (Chladni figures), <b>interference</b>, and <b>ambient chop</b> — or dial in a real <b>frequency in Hz</b>.</p></div>
+        <div class="card"><span class="ic">🌈</span><h3>Light &amp; color</h3><p>Up to three movable colored lights at any angle, a full <b>diffraction rainbow</b> spread across the surface, and control of the liquid's own color — from a light wash to true black.</p></div>
+        <div class="card"><span class="ic">🎚️</span><h3>Hear it — and let sound drive it</h3><p>A built-in <b>tone generator</b>, plus <b>microphone</b> or <b>drag-in MP3</b>: bass drives the ripples, mids the interference, treble the detail. Music sculpts the pattern.</p></div>
+        <div class="card"><span class="ic">📸</span><h3>Capture &amp; share</h3><p>Save a <b>still image</b>, <b>record video with sound</b>, or <b>share a link</b> that reopens your exact scene. Plus long-exposure <b>trails</b> and hands-free <b>auto-rotate</b>.</p></div>
+        <div class="card"><span class="ic">🔮</span><h3>Soft-focus &amp; glow</h3><p>Dreamy, out-of-focus <b>bokeh</b> and <b>bloom</b> effects recreate the photographic, luminous quality of the original artwork.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="kicker">One click</div>
+      <div class="lead"><h2>Presets that recreate the look</h2>
+      <p>Start from a finished scene inspired by Sasha vom Dorp's photographs, then make it yours.</p></div>
+      <div class="chips">
+        <div class="chip"><span>▪</span> vom Dorp · Spectrum</div>
+        <div class="chip"><span>▪</span> vom Dorp · Bokeh</div>
+        <div class="chip"><span>▪</span> vom Dorp · Crystalline</div>
+        <div class="chip">15.15 Hz</div>
+        <div class="chip">Cymatic figure</div>
+        <div class="chip">Caustic pool</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="kicker">Getting started</div>
+      <div class="lead"><h2>Three seconds to your first image</h2></div>
+      <div class="steps">
+        <div class="step"><div class="n">1</div><p>Open the studio and pick a <b>preset</b>.</p></div>
+        <div class="step"><div class="n">2</div><p><b>Drag</b> to orbit, <b>scroll</b> to zoom, and start turning knobs — nothing can break.</p></div>
+        <div class="step"><div class="n">3</div><p><b>Capture</b> a still or <b>record</b> a clip to share.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="changelog" class="band">
+    <div class="wrap">
+      <div class="kicker">What's new</div>
+      <div class="lead"><h2>Version history</h2>
+      <p>Everything that's been added, newest first. Last updated July 2026.</p></div>
+
+      <div class="timeline">
+        <div class="rel latest">
+          <span class="ver">v1.5 <span class="tag-new">NEW</span></span>
+          <h4>Sound-reactive &amp; shareable</h4>
+          <ul>
+            <li><b>Frequency-band reactivity</b> — bass drives the ripples, mids the interference, treble the fine detail</li>
+            <li><b>Load or drag in an MP3</b> to drive the water with any track</li>
+            <li><b>Record video</b> (with sound) to a downloadable clip</li>
+            <li><b>Share links</b> that reopen your exact scene</li>
+            <li><b>Trails</b> (long-exposure light streaks) and <b>auto-rotate</b> camera</li>
+          </ul>
+        </div>
+        <div class="rel">
+          <span class="ver">v1.4</span>
+          <h4>The vom Dorp look</h4>
+          <ul>
+            <li><b>Diffraction-grating spectrum</b> — a full rainbow spread across the whole surface by angle</li>
+            <li><b>Soft-focus &amp; glow</b> (bokeh) for the dreamy, photographic quality</li>
+            <li>One-click presets: <b>Spectrum</b>, <b>Bokeh</b>, <b>Crystalline</b></li>
+          </ul>
+        </div>
+        <div class="rel">
+          <span class="ver">v1.3</span>
+          <h4>Make it audible</h4>
+          <ul>
+            <li>Built-in <b>tone generator</b> (pitch, waveform, volume)</li>
+            <li>Live <b>microphone input</b> — the water reacts to real sound</li>
+            <li><b>Real-frequency (Hz) control</b> with a live readout, plus a much wider speed range</li>
+          </ul>
+        </div>
+        <div class="rel">
+          <span class="ver">v1.2</span>
+          <h4>Color &amp; light control</h4>
+          <ul>
+            <li><b>Liquid color</b> picker and amount — from a light wash down to true black</li>
+            <li><b>Body-fill light</b> control</li>
+            <li>A lit, colored default scene so it looks alive on open</li>
+          </ul>
+        </div>
+        <div class="rel">
+          <span class="ver">v1.1</span>
+          <h4>Guidance</h4>
+          <ul>
+            <li>In-app <b>“How it works”</b> help panel explaining every control</li>
+          </ul>
+        </div>
+        <div class="rel">
+          <span class="ver">v1.0</span>
+          <h4>Launch</h4>
+          <ul>
+            <li><b>Reflective</b> and <b>transparent / caustics</b> render modes</li>
+            <li>Four wave models: <b>radial ripples, cymatics, interference, ambient chop</b></li>
+            <li>Spectral dispersion, three movable colored lights, orbit camera</li>
+            <li>Presets, still-image capture, randomize &amp; reset</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="finalcta">
+    <div class="wrap">
+      <a class="btn primary" href="index.html">Open the studio →</a>
+      <p class="note">Tip: press <b>“? How it works”</b> inside the app for a full walkthrough of every control.</p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      A tribute to the work of <a href="https://www.sashavomdorp.com" target="_blank" rel="noopener">Sasha vom Dorp</a>.<br>
+      This is a stylized, real-time simulation — not his actual photographs.
+    </div>
+  </footer>
+
+<script>
+(function(){
+  const c=document.getElementById("ripple"), x=c.getContext("2d");
+  let W=0,H=0,dpr=Math.min(window.devicePixelRatio||1,2);
+  function resize(){ W=c.clientWidth; H=c.clientHeight; c.width=W*dpr; c.height=H*dpr; x.setTransform(dpr,0,0,dpr,0,0); }
+  window.addEventListener("resize",resize); resize();
+  let t=0;
+  function frame(){
+    t+=0.02;
+    x.clearRect(0,0,W,H);
+    x.fillStyle="#07080c"; x.fillRect(0,0,W,H);
+    const cx=W*0.5, cy=H*0.62, maxR=Math.hypot(W,H)*0.7;
+    x.save(); x.translate(cx,cy); x.scale(1,0.42);
+    x.globalCompositeOperation="lighter";
+    for(let r=maxR;r>4;r-=7){
+      const phase=r*0.045 - t;
+      const amp=0.5+0.5*Math.sin(phase);
+      const hue=((phase*44)%360+360)%360;
+      x.beginPath(); x.arc(0,0,r,0,Math.PI*2);
+      x.strokeStyle="hsla("+hue+",92%,62%,"+(0.05+0.16*amp)+")";
+      x.lineWidth=3+3*amp; x.stroke();
+    }
+    x.restore();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
